@@ -1,43 +1,33 @@
-# basic-nodejs-mitso
+# Лабораторная 7. TypeScript
 
-## Prerequisites
+Это миграция предыдущей лабораторной с JavaScript на TypeScript.
 
-- Git - [Download & Install Git](https://git-scm.com/downloads).
-- Node.js - [Download & Install Node.js](https://nodejs.org/en/download/) and the npm package
-  manager.
+## Что сделано
 
-## Downloading
+- Весь код в `src` переведен на `.ts`
+- Добавлен строгий `tsconfig.json`
+- Настроен ESLint для TypeScript
+- Приложение сохраняет логику прошлой лабораторной
+- Хранилище осталось in-memory
 
-```
-git clone {repository URL}
-```
+## Как запустить
 
-## Installing NPM modules
-
-```
+```cmd
+cd C:\Users\User\Desktop\nodeJS\lab6
 npm install
-```
-
-## Running application
-
-```
+npm run build
 npm start
 ```
 
-## Development
+Для разработки:
 
-If you're using VSCode, you can get a better developer experience from integration with
-[ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) and
-[Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) extensions.
-
-### Auto-fix and format
-
+```cmd
+npm run dev
 ```
+
+## Проверки для защиты
+
+```cmd
 npm run lint
+npm run build
 ```
-
-### Debugging in VSCode
-
-Press <kbd>F5</kbd> to debug.
-
-For more information, visit: https://code.visualstudio.com/docs/editor/debugging
