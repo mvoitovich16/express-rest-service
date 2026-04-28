@@ -1,29 +1,28 @@
-# Лабораторная 8. Docker basics
+# Лабораторная 9. PostgreSQL & Prisma
 
-Это продолжение `lab7`: к уже существующему REST API на TypeScript добавлена Docker-конфигурация для запуска приложения, PostgreSQL и pgAdmin.
+Это продолжение `lab8`: к уже существующему REST API на TypeScript подключена PostgreSQL через Prisma с миграциями.
 
 ## Что сделано
 
-- Создана отдельная папка `lab8` на основе прошлой лабораторной
-- Добавлен `.dockerignore` для исключения лишних файлов из Docker build context
-- Создан `Dockerfile` для Express-приложения на `node:18-alpine`
-- Создан `Dockerfile.postgres` для PostgreSQL на `postgres:16-alpine`
-- Создан `docker-compose.yml` для запуска:
-  - Express-приложения
-  - PostgreSQL
-  - pgAdmin
-- Для связи контейнеров настроена отдельная user-defined сеть `app-network`
-- Для автоматического перезапуска у всех сервисов указан `restart: always`
-- Логи приложения сохраняются в volume через монтирование `./logs:/usr/src/app/logs`
-- Данные PostgreSQL и pgAdmin сохраняются в named volumes:
-  - `postgres-data`
-  - `pgadmin-data`
-- Для разработки приложение в контейнере автоматически перезапускается при изменении файлов в `src`
+- Создана отдельная папка `lab9` на основе прошлой лабораторной
+- Хранилище данных переведено с in-memory на PostgreSQL
+- Для работы с базой используется Prisma ORM
+- Добавлен `prisma/schema.prisma` с моделями:
+  - `User`
+  - `Post`
+  - `Comment`
+- Добавлена миграция Prisma для создания таблиц и связей между сущностями
+- Приложение подключается к базе через `DATABASE_URL` из `.env`
+- При запуске контейнера автоматически выполняются миграции `prisma migrate deploy`
+- Связи в базе настроены с каскадным удалением:
+  - удаление `User` удаляет связанные `Post` и `Comment`
+  - удаление `Post` удаляет связанные `Comment`
+- Docker-конфигурация из прошлой лабораторной сохранена
 
 ## Как запустить
 
 ```cmd
-cd C:\Users\User\Desktop\nodeJS\lab8
+cd C:\Users\User\Desktop\nodeJS\lab9
 docker compose up --build
 ```
 
@@ -33,11 +32,22 @@ docker compose up --build
 - pgAdmin: `http://localhost:5050`
 - PostgreSQL: порт `5432`
 
+## Как запускать миграции
+
+Локально:
+
+```cmd
+cd C:\Users\User\Desktop\nodeJS\lab9
+npx prisma migrate dev
+```
+
+В Docker migrations выполняются автоматически при старте контейнера `app`.
+
 ## Проверки для защиты
 
 ```cmd
-npm run lint
-npm run build
+npx eslint --ext .ts src/
+npx tsc -p tsconfig.json
 ```
 
 Подробный сценарий защиты для показа преподавателю лежит в `DEFENSE_GUIDE.md`.
@@ -61,15 +71,22 @@ docker compose down -v
 - `docker-compose.yml` - запуск всех сервисов
 - `.dockerignore` - игнорируемые Docker файлы
 
+## Какие файлы относятся к базе данных
+
+- `prisma/schema.prisma` - схема Prisma
+- `prisma/migrations` - SQL-миграции Prisma
+- `src/common/prisma.ts` - инициализация Prisma Client
+
 ## Переменные окружения
 
 Основные переменные лежат в `.env`:
 
 - `PORT=4000`
-- `POSTGRES_HOST=postgres`
+- `POSTGRES_HOST=localhost`
 - `POSTGRES_PORT=5432`
 - `POSTGRES_DB=blog_db`
 - `POSTGRES_USER=postgres`
 - `POSTGRES_PASSWORD=postgres`
+- `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/blog_db?schema=public`
 - `PGADMIN_DEFAULT_EMAIL=admin@example.com`
 - `PGADMIN_DEFAULT_PASSWORD=admin`

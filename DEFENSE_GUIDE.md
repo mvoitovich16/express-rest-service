@@ -1,46 +1,48 @@
-# Как очень просто защитить лабораторную 8
+# Как очень просто защитить лабораторную 9
 
 ## 1) Что сказать в начале
 
 "Это продолжение прошлой лабораторной с REST API на Express и TypeScript.  
-В этой лабораторной я добавил Docker-конфигурацию.  
-Теперь приложение запускается вместе с PostgreSQL и pgAdmin через `docker compose`.  
-Для контейнеров настроена отдельная сеть, автоматический перезапуск и volumes для хранения данных и логов."
+В этой лабораторной я подключил PostgreSQL через Prisma ORM.  
+Данные больше не хранятся в памяти, теперь они сохраняются в базе данных.  
+Для создания таблиц используются миграции Prisma.  
+Запуск приложения по-прежнему идет через Docker вместе с PostgreSQL и pgAdmin."
 
 ## 2) Что показать в проекте за 20 секунд
 
 Покажи и коротко прокомментируй:
 
-- `.dockerignore` - какие файлы исключаются из Docker build context
-- `Dockerfile` - образ для Express-приложения
-- `Dockerfile.postgres` - образ для PostgreSQL
-- `docker-compose.yml` - запуск трёх сервисов: `app`, `postgres`, `pgadmin`
+- `prisma/schema.prisma` - схема базы данных
+- `prisma/migrations` - миграции
+- `src/common/prisma.ts` - подключение Prisma Client
+- `docker-compose.yml` - запуск `app`, `postgres`, `pgadmin`
 - `README.md` - инструкция по запуску
 
 ## 3) Что важно проговорить по требованиям
 
 Скажи:
 
-- используется отдельная user-defined сеть `app-network`
-- не используется default bridge
-- контейнеры автоматически перезапускаются через `restart: always`
-- данные PostgreSQL лежат в `postgres-data`, а не внутри контейнера
+- источником данных теперь является PostgreSQL
+- работа с БД идет через Prisma ORM
+- таблицы создаются миграциями
+- строка подключения хранится в `.env`
+- приложение стартует в Docker и при запуске выполняет миграции автоматически
+- данные PostgreSQL лежат в `postgres-data`
 - данные pgAdmin лежат в `pgadmin-data`
-- логи приложения пишутся в папку `logs`
-- изменения в `src` подхватываются через bind mount и `npm run dev`
 
 ## 4) Как запускать
 
 В терминале:
 
 ```cmd
-cd C:\Users\User\Desktop\nodeJS\lab8
+cd C:\Users\User\Desktop\nodeJS\lab9
 docker compose up --build
 ```
 
 Что сказать:
 
-"Эта команда собирает образы и запускает сразу три контейнера: приложение, PostgreSQL и pgAdmin."
+"Эта команда собирает образы и запускает три контейнера: приложение, PostgreSQL и pgAdmin.  
+При старте приложения автоматически выполняются Prisma migrations."
 
 ## 5) Что должно открываться после старта
 
@@ -63,9 +65,9 @@ docker compose ps
 
 Ожидаемо должны быть видны:
 
-- `lab8-app`
-- `lab8-postgres`
-- `lab8-pgadmin`
+- `lab9-app`
+- `lab9-postgres`
+- `lab9-pgadmin`
 
 ## 7) Как показать сеть
 
@@ -73,7 +75,7 @@ docker compose ps
 
 ```cmd
 docker network ls
-docker network inspect lab8_app-network
+docker network inspect lab9_app-network
 ```
 
 Что сказать:
@@ -91,14 +93,45 @@ docker volume ls
 
 Должны быть видны volumes:
 
-- `lab8_postgres-data`
-- `lab8_pgadmin-data`
+- `lab9_postgres-data`
+- `lab9_pgadmin-data`
 
 Что сказать:
 
 "Данные базы и pgAdmin сохраняются в volumes, поэтому не теряются при пересоздании контейнеров."
 
-## 9) Как показать автоперезапуск приложения при изменении `src`
+## 9) Как показать, что данные реально идут в PostgreSQL
+
+В другом окне терминала создай пользователя:
+
+```cmd
+curl -s -X POST http://localhost:4000/users -H "Content-Type: application/json" -d "{\"email\":\"user1@example.com\",\"name\":\"User One\",\"password\":\"pass123\",\"salt\":\"salt123\"}"
+```
+
+Потом получи всех пользователей:
+
+```cmd
+curl -s http://localhost:4000/users
+```
+
+Что сказать:
+
+"Теперь данные создаются не в массиве в памяти, а в PostgreSQL.  
+Если приложение перезапустить, записи останутся, потому что база хранится в volume."
+
+## 10) Как показать миграции
+
+Покажи файлы:
+
+- `prisma/schema.prisma`
+- `prisma/migrations/.../migration.sql`
+
+Что сказать:
+
+"Схема описана в Prisma, а таблицы создаются миграциями.  
+При старте контейнера приложения выполняется `prisma migrate deploy`."
+
+## 11) Как показать автоперезапуск приложения при изменении `src`
 
 Оставь `docker compose up --build` запущенным.  
 Потом измени любой текст в `src/app.ts` или в ответе для `/`.
@@ -127,7 +160,7 @@ http://localhost:4000
 
 После показа верни строку как была.
 
-## 10) Как показать логи
+## 12) Как показать логи
 
 В другом окне терминала:
 
@@ -143,7 +176,7 @@ curl http://localhost:4000/posts?userId=test
 
 "Логи сохраняются вне контейнера, в папке проекта, поэтому они не теряются вместе с контейнером."
 
-## 11) Как показать pgAdmin
+## 13) Как показать pgAdmin
 
 Открой:
 
@@ -164,7 +197,7 @@ http://localhost:5050
 - Password: `postgres`
 - Database: `blog_db`
 
-## 12) Как показать restart policy
+## 14) Как показать restart policy
 
 Открой `docker-compose.yml` и покажи, что у сервисов стоит:
 
@@ -176,7 +209,7 @@ restart: always
 
 "Если контейнер падает, Docker автоматически пытается поднять его снова."
 
-## 13) Если Docker Desktop не стартует
+## 15) Если Docker Desktop не стартует
 
 Если вдруг на защите Docker не запустится, сначала проверь:
 
@@ -196,17 +229,17 @@ docker info
 docker compose up --build
 ```
 
-## 14) Финальная проверка
+## 16) Финальная проверка
 
 Покажи:
 
 ```cmd
-cd C:\Users\User\Desktop\nodeJS\lab8
+cd C:\Users\User\Desktop\nodeJS\lab9
 npm install
-npm run lint
-npm run build
+npx eslint --ext .ts src/
+npx tsc -p tsconfig.json
 ```
 
 И скажи в конце:
 
-"TypeScript-проект собирается, Docker-конфигурация подготовлена, compose запускает приложение, PostgreSQL и pgAdmin, сеть и volumes настроены по требованиям."
+"TypeScript-проект собирается, Prisma подключена, миграции работают, PostgreSQL используется как источник данных, Docker Compose поднимает приложение, базу и pgAdmin."

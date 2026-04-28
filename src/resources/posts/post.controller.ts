@@ -6,19 +6,19 @@ import * as usersService from '../users/user.service.js';
 import * as commentsService from '../comments/comment.service.js';
 import User from '../users/user.model.js';
 
-const getAll = (_req: Request, res: Response): void => {
-  const posts = postsService.getAll();
+const getAll = async (_req: Request, res: Response): Promise<void> => {
+  const posts = await postsService.getAll();
   res.json(posts);
 };
 
-const getById = (req: Request, res: Response): void => {
+const getById = async (req: Request, res: Response): Promise<void> => {
   const id = getParam(req, 'id');
   if (!id) {
     res.status(400).json({ message: 'Invalid post id' });
     return;
   }
 
-  const post = postsService.getById(id);
+  const post = await postsService.getById(id);
   if (!post) {
     res.status(404).json({ message: 'Post not found' });
     return;
@@ -27,14 +27,14 @@ const getById = (req: Request, res: Response): void => {
   res.json(post);
 };
 
-const getUserByPostId = (req: Request, res: Response): void => {
+const getUserByPostId = async (req: Request, res: Response): Promise<void> => {
   const id = getParam(req, 'id');
   if (!id) {
     res.status(400).json({ message: 'Invalid post id' });
     return;
   }
 
-  const post = postsService.getById(id);
+  const post = await postsService.getById(id);
   if (!post) {
     res.status(404).json({ message: 'Post not found' });
     return;
@@ -46,7 +46,7 @@ const getUserByPostId = (req: Request, res: Response): void => {
     return;
   }
 
-  const user = usersService.getById(userId);
+  const user = await usersService.getById(userId);
   if (!user) {
     res.status(404).json({ message: 'User not found for this post' });
     return;
@@ -55,24 +55,24 @@ const getUserByPostId = (req: Request, res: Response): void => {
   res.json(User.toResponse(user));
 };
 
-const getCommentsByPostId = (req: Request, res: Response): void => {
+const getCommentsByPostId = async (req: Request, res: Response): Promise<void> => {
   const id = getParam(req, 'id');
   if (!id) {
     res.status(400).json({ message: 'Invalid post id' });
     return;
   }
 
-  const post = postsService.getById(id);
+  const post = await postsService.getById(id);
   if (!post) {
     res.status(404).json({ message: 'Post not found' });
     return;
   }
 
-  const comments = commentsService.getByPostId(id);
+  const comments = await commentsService.getByPostId(id);
   res.json(comments);
 };
 
-const create = (req: Request, res: Response): void => {
+const create = async (req: Request, res: Response): Promise<void> => {
   const userId = getBodyString(req, 'userId') ?? getQueryString(req, 'userId');
 
   if (!userId) {
@@ -80,23 +80,23 @@ const create = (req: Request, res: Response): void => {
     return;
   }
 
-  const user = usersService.getById(userId);
+  const user = await usersService.getById(userId);
   if (!user) {
     res.status(400).json({ message: 'userId is invalid' });
     return;
   }
 
   const payload = req.body as Record<string, unknown>;
-  const createdPost = postsService.create({ ...payload, userId });
+  const createdPost = await postsService.create({ ...payload, userId });
   res.status(201).json(createdPost);
 };
 
-const update = (req: Request, res: Response): void => {
+const update = async (req: Request, res: Response): Promise<void> => {
   const payload = req.body as Record<string, unknown>;
   const payloadUserId = getBodyString(req, 'userId');
 
   if (payloadUserId) {
-    const user = usersService.getById(payloadUserId);
+    const user = await usersService.getById(payloadUserId);
     if (!user) {
       res.status(400).json({ message: 'userId is invalid' });
       return;
@@ -109,7 +109,7 @@ const update = (req: Request, res: Response): void => {
     return;
   }
 
-  const updatedPost = postsService.update(id, payload);
+  const updatedPost = await postsService.update(id, payload);
   if (!updatedPost) {
     res.status(404).json({ message: 'Post not found' });
     return;
@@ -118,14 +118,14 @@ const update = (req: Request, res: Response): void => {
   res.json(updatedPost);
 };
 
-const remove = (req: Request, res: Response): void => {
+const remove = async (req: Request, res: Response): Promise<void> => {
   const id = getParam(req, 'id');
   if (!id) {
     res.status(400).json({ message: 'Invalid post id' });
     return;
   }
 
-  const deletedPost = postsService.remove(id);
+  const deletedPost = await postsService.remove(id);
   if (!deletedPost) {
     res.status(404).json({ message: 'Post not found' });
     return;
