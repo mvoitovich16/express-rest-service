@@ -1,32 +1,55 @@
-# Лабораторная 10. Authentication & JWT
+# Лабораторная 11. NestJS Migration
 
-Это продолжение `lab9`: к уже существующему REST API на TypeScript добавлена аутентификация через JWT.
+`lab11` - это миграция предыдущей рабочей версии сервиса из `lab10` с Express на NestJS, при этом сохранены PostgreSQL, Prisma, JWT auth, Docker и прежний REST API.
 
 ## Что сделано
 
-- Создана отдельная папка `lab10` на основе прошлой лабораторной
-- Добавлена сущность `Admin` в Prisma schema и миграциях
-- При старте сервиса в БД автоматически создается администратор:
-  - `login: admin`
-  - `password: admin`
-- Добавлен `POST /login`, который принимает JSON с `login` и `password`
-- В ответе `/login` возвращается JWT:
-  - `{ "token": "<jwt_token>" }`
-- В payload JWT содержатся:
-  - `id`
-  - `login`
-- Добавлены middleware для проверки:
-  - наличия и формата `Authorization: Bearer <token>` с ответом `401`
-  - существования админа из JWT в БД с ответом `403`
-- Все роуты, кроме `/` и `/login`, требуют аутентификацию
-- При `POST /users` пароль пользователя хешируется через `bcrypt` до сохранения в БД
-- Логи запросов маскируют чувствительные поля вроде `password` и `token`
-- Docker-конфигурация и Prisma-механизм миграций сохранены
+- создана новая папка `lab11` с NestJS-приложением;
+- сохранены маршруты `/users`, `/posts`, `/comments`, связанные маршруты и `POST /login`;
+- все маршруты, кроме `/` и `/login`, защищены глобальным JWT guard;
+- при старте автоматически создается администратор `admin/admin`, если его нет в БД;
+- пользователи, посты и комментарии теперь работают через Nest modules/controllers/services;
+- Prisma и существующие миграции перенесены без изменения схемы данных;
+- добавлены глобальный exception filter и request logging с маскировкой `password` и `token`;
+- добавлен env-переключатель `USE_FASTIFY`, который запускает Nest либо на Express adapter, либо на Fastify adapter;
+- сохранен Docker Compose со связкой `app + postgres + pgAdmin`.
 
-## Как запустить
+## Структура Nest
+
+Основные части проекта:
+
+- `src/main.ts` - bootstrap и переключение Express/Fastify
+- `src/app.module.ts` - корневой модуль
+- `src/auth` - логин, JWT и auth service
+- `src/admins` - поиск и автосоздание администратора
+- `src/users`, `src/posts`, `src/comments` - Nest-модули для ресурсов
+- `src/prisma` - Prisma service/module
+- `src/common` - guard, filter, logger, config, decorators
+
+## Как запустить локально
 
 ```cmd
-cd C:\Users\User\Desktop\nodeJS\lab10
+cd C:\Users\User\Desktop\nodeJS\lab11
+npm install
+npm run db:migrate
+npm run build
+npm run start:prod
+```
+
+По умолчанию приложение стартует на Express adapter.
+
+Чтобы запустить на Fastify adapter:
+
+```cmd
+cd C:\Users\User\Desktop\nodeJS\lab11
+set USE_FASTIFY=true
+npm run start:prod
+```
+
+## Как запустить через Docker
+
+```cmd
+cd C:\Users\User\Desktop\nodeJS\lab11
 docker compose up --build
 ```
 
@@ -34,18 +57,25 @@ docker compose up --build
 
 - приложение: `http://localhost:4000`
 - pgAdmin: `http://localhost:5050`
-- PostgreSQL: порт `5432`
+- PostgreSQL: `localhost:5432`
 
-## Как запускать миграции
+Миграции Prisma в контейнере `app` применяются автоматически.
 
-Локально:
+## Переменные окружения
 
-```cmd
-cd C:\Users\User\Desktop\nodeJS\lab10
-npx prisma migrate dev
-```
+Основные переменные лежат в `.env`:
 
-В Docker migrations выполняются автоматически при старте контейнера `app`.
+- `PORT=4000`
+- `USE_FASTIFY=false`
+- `JWT_SECRET_KEY=secret-key`
+- `POSTGRES_HOST=localhost`
+- `POSTGRES_PORT=5432`
+- `POSTGRES_DB=blog_db`
+- `POSTGRES_USER=postgres`
+- `POSTGRES_PASSWORD=postgres`
+- `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/blog_db?schema=public`
+- `PGADMIN_DEFAULT_EMAIL=admin@example.com`
+- `PGADMIN_DEFAULT_PASSWORD=admin`
 
 ## Как получить JWT
 
@@ -55,7 +85,7 @@ curl -X POST http://localhost:4000/login ^
   -d "{\"login\":\"admin\",\"password\":\"admin\"}"
 ```
 
-В ответе придет:
+Ответ:
 
 ```json
 {"token":"<jwt_token>"}
@@ -63,23 +93,43 @@ curl -X POST http://localhost:4000/login ^
 
 ## Как отправлять защищенные запросы
 
-Пример для Windows `cmd`:
-
 ```cmd
 curl http://localhost:4000/users ^
   -H "Authorization: Bearer <jwt_token>"
 ```
 
-Все маршруты, кроме `/` и `/login`, требуют Bearer JWT.
+Ожидаемое поведение:
 
-## Проверки для защиты
+- без токена: `401`
+- с невалидным токеном: `401`
+- с валидным JWT на несуществующего admin: `403`
+- с валидным JWT: `200`
+
+## Бенчмарк Express vs Fastify
+
+Нагрузочный тест проводился на защищенном `GET /users` через `autocannon`:
 
 ```cmd
-npx eslint --ext .ts src/
-npx tsc -p tsconfig.json
+npx autocannon -d 10 -c 20 -H "Authorization: Bearer <jwt_token>" http://localhost:4000/users
 ```
 
-Подробный сценарий защиты для показа преподавателю лежит в `DEFENSE_GUIDE.md`.
+Результаты одного прогона на этой машине:
+
+- Nest + Express: `2299.4 req/sec`, средняя latency `8.20 ms`
+- Nest + Fastify: `2875.6 req/sec`, средняя latency `6.46 ms`
+
+Вывод: в этом проекте Fastify показал примерно на `25%` больше запросов в секунду и более низкую среднюю задержку.
+
+## Что проверить перед защитой
+
+```cmd
+cd C:\Users\User\Desktop\nodeJS\lab11
+npm run lint
+npm run build
+docker compose up --build
+```
+
+Подробный пошаговый сценарий защиты находится в `DEFENSE_GUIDE.md`.
 
 ## Как остановить контейнеры
 
@@ -87,44 +137,8 @@ npx tsc -p tsconfig.json
 docker compose down
 ```
 
-Если нужно удалить контейнеры вместе с volume:
+Полностью удалить контейнеры вместе с volumes:
 
 ```cmd
 docker compose down -v
 ```
-
-## Какие файлы относятся к Docker
-
-- `Dockerfile` - образ Express-приложения
-- `Dockerfile.postgres` - образ PostgreSQL
-- `docker-compose.yml` - запуск всех сервисов
-- `.dockerignore` - игнорируемые Docker файлы
-
-## Какие файлы относятся к базе данных
-
-- `prisma/schema.prisma` - схема Prisma
-- `prisma/migrations` - SQL-миграции Prisma
-- `src/common/prisma.ts` - инициализация Prisma Client
-
-## Какие файлы относятся к auth
-
-- `src/common/auth.ts` - хеширование паролей и работа с JWT
-- `src/common/auth.middleware.ts` - проверка Bearer JWT и авторизация
-- `src/resources/auth/auth.controller.ts` - логика `/login`
-- `src/resources/auth/auth.router.ts` - роут `/login`
-- `src/resources/admins` - работа с администратором
-
-## Переменные окружения
-
-Основные переменные лежат в `.env`:
-
-- `PORT=4000`
-- `POSTGRES_HOST=localhost`
-- `POSTGRES_PORT=5432`
-- `POSTGRES_DB=blog_db`
-- `POSTGRES_USER=postgres`
-- `POSTGRES_PASSWORD=postgres`
-- `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/blog_db?schema=public`
-- `JWT_SECRET_KEY=secret-key`
-- `PGADMIN_DEFAULT_EMAIL=admin@example.com`
-- `PGADMIN_DEFAULT_PASSWORD=admin`

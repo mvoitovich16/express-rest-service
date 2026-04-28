@@ -1,266 +1,167 @@
-# Как очень просто защитить лабораторную 10
+# Заметки для защиты лабораторной 11
 
-## 1) Что сказать в начале
+## Суть лабы
 
-"Это продолжение прошлой лабораторной с REST API на Express и TypeScript.  
-В этой лабораторной я добавил аутентификацию через JWT.  
-Появилась сущность `Admin`, метод `/login`, Bearer-аутентификация и middleware для защиты всех роутов, кроме `/` и `/login`.  
-Пароль пользователя перед сохранением хешируется через `bcrypt`.  
-Приложение по-прежнему работает с PostgreSQL через Prisma и запускается в Docker."
+Это миграция `lab10` с Express на NestJS при сохранении поведения API:
 
-## 2) Что показать в проекте за 20 секунд
+- PostgreSQL и Prisma остались
+- JWT auth остался
+- Docker workflow остался
+- маршруты сохранены
+- внутренняя структура теперь через Nest modules / controllers / services
+- есть переключение между Express adapter и Fastify adapter
 
-Покажи и коротко прокомментируй:
+## Что быстро открыть
 
-- `prisma/schema.prisma` - схема Prisma, включая `Admin`
-- `src/common/auth.ts` - bcrypt и JWT
-- `src/common/auth.middleware.ts` - проверка токена и авторизация
-- `src/resources/auth/auth.router.ts` - маршрут `/login`
-- `src/resources/admins` - работа с администратором
-- `README.md` - инструкция по запуску
+- `src/main.ts`
+- `src/app.module.ts`
+- `src/common/guards/jwt-auth.guard.ts`
+- `src/common/filters/http-exception.filter.ts`
+- `src/prisma/prisma.service.ts`
+- `src/auth`
+- `src/admins`
+- `README.md`
 
-## 3) Что важно проговорить по требованиям
+## Порядок показа
 
-Скажи:
-
-- используется PostgreSQL через Prisma ORM
-- в базе есть отдельная сущность `Admin`
-- для входа используется `POST /login`
-- JWT подписывается через `JWT_SECRET_KEY` из `.env`
-- все маршруты, кроме `/` и `/login`, требуют Bearer JWT
-- при отсутствии или невалидном токене возвращается `401`
-- если админ из токена не найден в БД, возвращается `403`
-- пароль пользователя хешируется через `bcrypt`
-
-## 4) Как запускать
-
-В терминале:
+### 1. Запуск
 
 ```cmd
-cd C:\Users\User\Desktop\nodeJS\lab10
+cd C:\Users\User\Desktop\nodeJS\lab11
 docker compose up --build
 ```
 
-Что сказать:
+После запуска проверить:
 
-"Эта команда собирает образы и запускает три контейнера: приложение, PostgreSQL и pgAdmin.  
-При старте приложения автоматически выполняются миграции, а затем создаётся администратор `admin/admin`, если его ещё нет в базе."
+- `http://localhost:4000`
+- `http://localhost:5050`
 
-## 5) Что должно открываться после старта
-
-После запуска покажи:
-
-- `http://localhost:4000` - Express-приложение
-- `http://localhost:5050` - pgAdmin
-
-Если нужно сказать словами:
-
-"Приложение доступно на 4000 порту, pgAdmin на 5050, PostgreSQL внутри compose работает на 5432."
-
-## 6) Как показать, что compose запускает несколько сервисов
-
-В терминале:
+### 2. Показать compose-сервисы
 
 ```cmd
 docker compose ps
 ```
 
-Ожидаемо должны быть видны:
+Ожидаемо:
 
-- `lab10-app`
-- `lab10-postgres`
-- `lab10-pgadmin`
+- `lab11-app`
+- `lab11-postgres`
+- `lab11-pgadmin`
 
-## 7) Как показать сеть
-
-В терминале:
-
-```cmd
-docker network ls
-docker network inspect lab10_app-network
-```
-
-Что сказать:
-
-"Я использую отдельную пользовательскую сеть `app-network`, а не default bridge.  
-Через неё приложение, база и pgAdmin видят друг друга по именам сервисов."
-
-## 8) Как показать volumes
-
-В терминале:
-
-```cmd
-docker volume ls
-```
-
-Должны быть видны volumes:
-
-- `lab10_postgres-data`
-- `lab10_pgadmin-data`
-
-Что сказать:
-
-"Данные базы и pgAdmin сохраняются в volumes, поэтому не теряются при пересоздании контейнеров."
-
-## 9) Как показать, что `/login` работает
-
-В другом окне терминала:
+### 3. Показать `/login`
 
 ```cmd
 curl -s -X POST http://localhost:4000/login -H "Content-Type: application/json" -d "{\"login\":\"admin\",\"password\":\"admin\"}"
 ```
 
-Что сказать:
+Проверить, что приходит JWT token.
 
-"Я отправляю логин и пароль администратора.  
-В ответе сервис возвращает JWT token."
-
-Покажи, что в ответе есть:
-
-- `token`
-
-## 10) Как показать, что без токена доступ запрещён
+### 4. Показать `401`
 
 ```cmd
 curl -i http://localhost:4000/users
 ```
 
-Ожидаемо:
+Ожидаемо: `401`.
 
-- `401 Unauthorized`
-
-Что сказать:
-
-"Все маршруты кроме `/` и `/login` защищены, поэтому без Bearer JWT доступ запрещён."
-
-## 11) Как показать доступ с валидным JWT
-
-Сначала получи токен через `/login`, потом выполни:
+### 5. Показать доступ с валидным JWT
 
 ```cmd
 curl -s http://localhost:4000/users -H "Authorization: Bearer JWT_TOKEN"
 ```
 
-Ожидаемо:
+Ожидаемо: `200`.
 
-- успешный ответ `200`
+### 6. Показать `403`
 
-## 12) Как показать `403 Forbidden`
+Если попросят именно этот кейс, открыть `src/common/guards/jwt-auth.guard.ts` и показать, что после проверки подписи токена идет поиск администратора в БД.
 
-Скажи:
+### 7. Показать хеширование пароля
 
-"Если JWT формально валиден, но пользователь из payload отсутствует в БД, сервис вернёт `403 Forbidden`."
-
-Если захотят увидеть руками, можно показать заранее подготовленный фейковый токен или объяснить это по middleware.
-
-## 13) Как показать, что пароль пользователя хешируется
-
-Создай пользователя через защищённый запрос:
+Создать пользователя:
 
 ```cmd
-curl -s -X POST http://localhost:4000/users -H "Authorization: Bearer JWT_TOKEN" -H "Content-Type: application/json" -d "{\"email\":\"user1@example.com\",\"name\":\"User One\",\"password\":\"plain-pass\",\"salt\":\"ignored\"}"
+curl -s -X POST http://localhost:4000/users -H "Authorization: Bearer JWT_TOKEN" -H "Content-Type: application/json" -d "{\"email\":\"user1@example.com\",\"name\":\"User One\",\"password\":\"plain-pass\"}"
 ```
 
-Потом через pgAdmin или `psql` покажи, что в таблице `users`:
+Потом показать в pgAdmin или `psql`, что пароль в таблице `users` хранится как bcrypt hash.
 
-- `password` начинается примерно с `$2b$`
-- это не исходная строка `plain-pass`
-
-Что сказать:
-
-"Пароль не хранится в открытом виде.  
-Перед записью в БД он хешируется через `bcrypt`."
-
-## 14) Как показать, что данные реально идут в PostgreSQL
-
-В другом окне терминала создай пользователя:
+### 8. Показать данные в PostgreSQL
 
 ```cmd
-curl -s -X POST http://localhost:4000/users -H "Content-Type: application/json" -d "{\"email\":\"user1@example.com\",\"name\":\"User One\",\"password\":\"pass123\",\"salt\":\"salt123\"}"
+curl -s http://localhost:4000/users -H "Authorization: Bearer JWT_TOKEN"
 ```
 
-Потом получи всех пользователей:
+Дополнительно можно открыть таблицы:
 
-```cmd
-curl -s http://localhost:4000/users
-```
+- `users`
+- `posts`
+- `comments`
+- `admins`
 
-Что сказать:
+### 9. Показать Prisma и миграции
 
-"Теперь данные создаются не в массиве в памяти, а в PostgreSQL.  
-Если приложение перезапустить, записи останутся, потому что база хранится в volume."
-
-## 15) Как показать миграции
-
-Покажи файлы:
+Открыть:
 
 - `prisma/schema.prisma`
-- `prisma/migrations/.../migration.sql`
+- `prisma/migrations`
 
-Что сказать:
+### 10. Показать архитектуру Nest
 
-"Схема описана в Prisma, а таблицы создаются миграциями.  
-При старте контейнера приложения выполняется `prisma migrate deploy`."
+Открыть и коротко пройтись по ролям файлов:
 
-## 16) Как показать автоперезапуск приложения при изменении `src`
+- `main.ts` - bootstrap
+- `app.module.ts` - сборка модулей
+- `controller` - HTTP слой
+- `service` - бизнес-логика
+- `PrismaService` - доступ к БД
+- `JwtAuthGuard` - защита маршрутов
+- `HttpExceptionFilter` - единая обработка ошибок
 
-Оставь `docker compose up --build` запущенным.  
-Потом измени любой текст в `src/app.ts` или в ответе для `/`.
+### 11. Показать переключение Express / Fastify
 
-Например, было:
+Открыть `.env`:
 
-```ts
-res.send('Service is running!');
+```env
+USE_FASTIFY=false
 ```
 
-Можно временно сделать:
+Смысл: тот же Nest-проект может стартовать через два разных адаптера.
 
-```ts
-res.send('Service is running from Docker!');
-```
+### 12. Показать benchmark
 
-Сохрани файл и покажи, что контейнер приложения перезапускается автоматически.
-
-Потом открой:
+Команда:
 
 ```cmd
-http://localhost:4000
+npx autocannon -d 10 -c 20 -H "Authorization: Bearer JWT_TOKEN" http://localhost:4000/users
 ```
 
-И покажи новый ответ.
+Готовые результаты прогона:
 
-После показа верни строку как была.
+- Nest + Express: `2299.4 req/sec`, latency `8.20 ms`
+- Nest + Fastify: `2875.6 req/sec`, latency `6.46 ms`
 
-## 17) Как показать логи
+### 13. Показать логи
 
-В другом окне терминала:
-
-```cmd
-curl http://localhost:4000/posts?userId=test
-```
-
-Потом покажи файл:
+После любого запроса открыть:
 
 - `logs/app.log`
+- `logs/error.log`
 
-Что сказать:
+Обратить внимание, что `password` и `token` маскируются.
 
-"Логи сохраняются вне контейнера, в папке проекта, но чувствительные поля вроде `password` в логах маскируются."
+### 14. Показать pgAdmin
 
-## 18) Как показать pgAdmin
+Открыть:
 
-Открой:
+- `http://localhost:5050`
 
-```cmd
-http://localhost:5050
-```
-
-Логин:
+Вход:
 
 - email: `admin@example.com`
 - password: `admin`
 
-Если попросят добавить сервер в pgAdmin, используй:
+Если нужен сервер:
 
 - Host name: `postgres`
 - Port: `5432`
@@ -268,49 +169,19 @@ http://localhost:5050
 - Password: `postgres`
 - Database: `blog_db`
 
-## 19) Как показать restart policy
+## Что иметь в виду при объяснении
 
-Открой `docker-compose.yml` и покажи, что у сервисов стоит:
+- API сохранен относительно `lab10`
+- Nest здесь использован как архитектурный слой поверх того же поведения
+- Prisma подключена через сервис и lifecycle hooks
+- администратор создается автоматически при старте
+- Fastify в этом проекте показал лучший результат по benchmark
 
-```yml
-restart: always
-```
-
-Скажи:
-
-"Если контейнер падает, Docker автоматически пытается поднять его снова."
-
-## 20) Если Docker Desktop не стартует
-
-Если вдруг на защите Docker не запустится, сначала проверь:
+## Финальная проверка
 
 ```cmd
-docker info
-```
-
-Если там ошибка по daemon, обычно помогает:
-
-- запустить Docker Desktop вручную
-- дождаться полной загрузки
-- проверить, что установлен WSL2
-
-После этого снова выполнить:
-
-```cmd
+cd C:\Users\User\Desktop\nodeJS\lab11
+npm run lint
+npm run build
 docker compose up --build
 ```
-
-## 21) Финальная проверка
-
-Покажи:
-
-```cmd
-cd C:\Users\User\Desktop\nodeJS\lab10
-npm install
-npx eslint --ext .ts src/
-npx tsc -p tsconfig.json
-```
-
-И скажи в конце:
-
-"TypeScript-проект собирается, Prisma подключена, JWT-аутентификация работает, `/login` выдает токен, защищённые роуты требуют Bearer JWT, пароли хешируются через `bcrypt`, а Docker Compose поднимает приложение, базу и pgAdmin."

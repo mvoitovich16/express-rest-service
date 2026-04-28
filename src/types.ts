@@ -39,3 +39,14 @@ export interface CommentEntity {
   userId: string | null;
   postId: string | null;
 }
+
+export interface HttpRequestLike {
+  method: string;
+  url?: string;
+  originalUrl?: string;
+  query?: unknown;
+  body?: unknown;
+  headers: Record<string, string | string[] | undefined>;
+  auth?: AuthTokenPayload;
+  admin?: AdminEntity;
+}
