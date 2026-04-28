@@ -1,5 +1,10 @@
 import app from './app.js';
 
 import { PORT } from './common/config.js';
+import { appLogger, registerProcessErrorHandlers } from './common/logger.js';
 
-app.listen(PORT, () => console.log(`App is running on http://localhost:${PORT}`));
+registerProcessErrorHandlers();
+
+app.listen(PORT, () => {
+  appLogger.info(`App is running on http://localhost:${PORT}`);
+});
