@@ -19,6 +19,15 @@ model User {
   @@map("users")
 }
 
+model Admin {
+  id       String @id
+  name     String
+  login    String @unique
+  password String
+
+  @@map("admins")
+}
+
 model Post {
   id        String    @id
   title     String

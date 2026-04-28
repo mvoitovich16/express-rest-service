@@ -1,28 +1,32 @@
-# Лабораторная 9. PostgreSQL & Prisma
+# Лабораторная 10. Authentication & JWT
 
-Это продолжение `lab8`: к уже существующему REST API на TypeScript подключена PostgreSQL через Prisma с миграциями.
+Это продолжение `lab9`: к уже существующему REST API на TypeScript добавлена аутентификация через JWT.
 
 ## Что сделано
 
-- Создана отдельная папка `lab9` на основе прошлой лабораторной
-- Хранилище данных переведено с in-memory на PostgreSQL
-- Для работы с базой используется Prisma ORM
-- Добавлен `prisma/schema.prisma` с моделями:
-  - `User`
-  - `Post`
-  - `Comment`
-- Добавлена миграция Prisma для создания таблиц и связей между сущностями
-- Приложение подключается к базе через `DATABASE_URL` из `.env`
-- При запуске контейнера автоматически выполняются миграции `prisma migrate deploy`
-- Связи в базе настроены с каскадным удалением:
-  - удаление `User` удаляет связанные `Post` и `Comment`
-  - удаление `Post` удаляет связанные `Comment`
-- Docker-конфигурация из прошлой лабораторной сохранена
+- Создана отдельная папка `lab10` на основе прошлой лабораторной
+- Добавлена сущность `Admin` в Prisma schema и миграциях
+- При старте сервиса в БД автоматически создается администратор:
+  - `login: admin`
+  - `password: admin`
+- Добавлен `POST /login`, который принимает JSON с `login` и `password`
+- В ответе `/login` возвращается JWT:
+  - `{ "token": "<jwt_token>" }`
+- В payload JWT содержатся:
+  - `id`
+  - `login`
+- Добавлены middleware для проверки:
+  - наличия и формата `Authorization: Bearer <token>` с ответом `401`
+  - существования админа из JWT в БД с ответом `403`
+- Все роуты, кроме `/` и `/login`, требуют аутентификацию
+- При `POST /users` пароль пользователя хешируется через `bcrypt` до сохранения в БД
+- Логи запросов маскируют чувствительные поля вроде `password` и `token`
+- Docker-конфигурация и Prisma-механизм миграций сохранены
 
 ## Как запустить
 
 ```cmd
-cd C:\Users\User\Desktop\nodeJS\lab9
+cd C:\Users\User\Desktop\nodeJS\lab10
 docker compose up --build
 ```
 
@@ -37,11 +41,36 @@ docker compose up --build
 Локально:
 
 ```cmd
-cd C:\Users\User\Desktop\nodeJS\lab9
+cd C:\Users\User\Desktop\nodeJS\lab10
 npx prisma migrate dev
 ```
 
 В Docker migrations выполняются автоматически при старте контейнера `app`.
+
+## Как получить JWT
+
+```cmd
+curl -X POST http://localhost:4000/login ^
+  -H "Content-Type: application/json" ^
+  -d "{\"login\":\"admin\",\"password\":\"admin\"}"
+```
+
+В ответе придет:
+
+```json
+{"token":"<jwt_token>"}
+```
+
+## Как отправлять защищенные запросы
+
+Пример для Windows `cmd`:
+
+```cmd
+curl http://localhost:4000/users ^
+  -H "Authorization: Bearer <jwt_token>"
+```
+
+Все маршруты, кроме `/` и `/login`, требуют Bearer JWT.
 
 ## Проверки для защиты
 
@@ -77,6 +106,14 @@ docker compose down -v
 - `prisma/migrations` - SQL-миграции Prisma
 - `src/common/prisma.ts` - инициализация Prisma Client
 
+## Какие файлы относятся к auth
+
+- `src/common/auth.ts` - хеширование паролей и работа с JWT
+- `src/common/auth.middleware.ts` - проверка Bearer JWT и авторизация
+- `src/resources/auth/auth.controller.ts` - логика `/login`
+- `src/resources/auth/auth.router.ts` - роут `/login`
+- `src/resources/admins` - работа с администратором
+
 ## Переменные окружения
 
 Основные переменные лежат в `.env`:
@@ -88,5 +125,6 @@ docker compose down -v
 - `POSTGRES_USER=postgres`
 - `POSTGRES_PASSWORD=postgres`
 - `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/blog_db?schema=public`
+- `JWT_SECRET_KEY=secret-key`
 - `PGADMIN_DEFAULT_EMAIL=admin@example.com`
 - `PGADMIN_DEFAULT_PASSWORD=admin`

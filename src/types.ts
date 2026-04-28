@@ -6,6 +6,18 @@ export interface UserEntity {
   salt: string;
 }
 
+export interface AdminEntity {
+  id: string;
+  name: string;
+  login: string;
+  password: string;
+}
+
+export interface AuthTokenPayload {
+  id: string;
+  login: string;
+}
+
 export interface UserResponse {
   id: string;
   email: string;
