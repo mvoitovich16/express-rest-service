@@ -1,18 +1,21 @@
 ## Summary
 
-- Продолжена предыдущая лабораторная в новой папке `lab8` на основе TypeScript-версии REST API.
-- Добавлены `.dockerignore`, `Dockerfile` для Express-приложения и `Dockerfile.postgres` для PostgreSQL.
-- Добавлен `docker-compose.yml` для запуска приложения, PostgreSQL и pgAdmin в отдельной user-defined сети.
-- Настроены `restart: always`, bind mount для `src`, хранение логов в `logs` и named volumes для PostgreSQL и pgAdmin.
-- Обновлены `README.md` и `DEFENSE_GUIDE.md` с инструкциями по запуску и защите лабораторной.
+- Продолжена предыдущая лабораторная в новой папке `lab9` на основе Docker-версии REST API.
+- Хранилище данных переведено с in-memory на PostgreSQL через Prisma ORM.
+- Добавлены схема `prisma/schema.prisma`, Prisma Client и миграция для таблиц `users`, `posts`, `comments`.
+- Контроллеры и сервисы переведены на асинхронную работу с базой данных.
+- Docker-конфигурация обновлена: приложение выполняет `prisma migrate deploy` при старте и использует `DATABASE_URL`.
+- Обновлены `README.md` и `DEFENSE_GUIDE.md` с инструкциями по миграциям, запуску и защите лабораторной.
 
 ## Test plan
 
 - [x] `npm install`
 - [x] `npx eslint --ext .ts src/`
 - [x] `npx tsc -p tsconfig.json`
+- [x] `npx prisma migrate dev --name init`
 - [x] `docker compose up --build`
 - [x] Проверить доступность `http://localhost:4000`
 - [x] Проверить доступность `http://localhost:5050`
-- [x] Проверить наличие сети `lab8_app-network`
+- [x] Создать пользователя через `POST /users` и убедиться, что запись сохраняется после рестарта `app`
+- [x] Проверить наличие сети `lab9_app-network`
 - [x] Проверить наличие volume для PostgreSQL и pgAdmin

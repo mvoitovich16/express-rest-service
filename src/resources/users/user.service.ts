@@ -1,30 +1,16 @@
 import type { UserEntity } from '../../types.js';
 
-import * as usersRepo from './user.memory.repository.js';
-import * as postsRepo from '../posts/post.memory.repository.js';
-import * as commentsRepo from '../comments/comment.memory.repository.js';
+import * as usersRepo from './user.repository.js';
 
-const getAll = (): UserEntity[] => usersRepo.getAll();
+const getAll = async (): Promise<UserEntity[]> => usersRepo.getAll();
 
-const getById = (id: string): UserEntity | null => usersRepo.getById(id);
+const getById = async (id: string): Promise<UserEntity | null> => usersRepo.getById(id);
 
-const create = (payload: Record<string, unknown>): UserEntity => usersRepo.create(payload);
+const create = async (payload: Record<string, unknown>): Promise<UserEntity> => usersRepo.create(payload);
 
-const update = (id: string, payload: Record<string, unknown>): UserEntity | null =>
+const update = async (id: string, payload: Record<string, unknown>): Promise<UserEntity | null> =>
   usersRepo.update(id, payload);
 
-const remove = (id: string): UserEntity | null => {
-  const deletedUser = usersRepo.remove(id);
-  if (!deletedUser) return null;
-
-  const userPosts = postsRepo.getByUserId(id);
-  userPosts.forEach((post) => {
-    commentsRepo.removeByPostId(post.id);
-  });
-
-  postsRepo.removeByUserId(id);
-  commentsRepo.removeByUserId(id);
-  return deletedUser;
-};
+const remove = async (id: string): Promise<UserEntity | null> => usersRepo.remove(id);
 
 export { getAll, getById, create, update, remove };

@@ -6,19 +6,19 @@ import * as usersService from '../users/user.service.js';
 import * as postsService from '../posts/post.service.js';
 import User from '../users/user.model.js';
 
-const getAll = (_req: Request, res: Response): void => {
-  const comments = commentsService.getAll();
+const getAll = async (_req: Request, res: Response): Promise<void> => {
+  const comments = await commentsService.getAll();
   res.json(comments);
 };
 
-const getById = (req: Request, res: Response): void => {
+const getById = async (req: Request, res: Response): Promise<void> => {
   const id = getParam(req, 'id');
   if (!id) {
     res.status(400).json({ message: 'Invalid comment id' });
     return;
   }
 
-  const comment = commentsService.getById(id);
+  const comment = await commentsService.getById(id);
   if (!comment) {
     res.status(404).json({ message: 'Comment not found' });
     return;
@@ -27,14 +27,14 @@ const getById = (req: Request, res: Response): void => {
   res.json(comment);
 };
 
-const getUserByCommentId = (req: Request, res: Response): void => {
+const getUserByCommentId = async (req: Request, res: Response): Promise<void> => {
   const id = getParam(req, 'id');
   if (!id) {
     res.status(400).json({ message: 'Invalid comment id' });
     return;
   }
 
-  const comment = commentsService.getById(id);
+  const comment = await commentsService.getById(id);
   if (!comment) {
     res.status(404).json({ message: 'Comment not found' });
     return;
@@ -46,7 +46,7 @@ const getUserByCommentId = (req: Request, res: Response): void => {
     return;
   }
 
-  const user = usersService.getById(userId);
+  const user = await usersService.getById(userId);
   if (!user) {
     res.status(404).json({ message: 'User not found for this comment' });
     return;
@@ -55,14 +55,14 @@ const getUserByCommentId = (req: Request, res: Response): void => {
   res.json(User.toResponse(user));
 };
 
-const getPostByCommentId = (req: Request, res: Response): void => {
+const getPostByCommentId = async (req: Request, res: Response): Promise<void> => {
   const id = getParam(req, 'id');
   if (!id) {
     res.status(400).json({ message: 'Invalid comment id' });
     return;
   }
 
-  const comment = commentsService.getById(id);
+  const comment = await commentsService.getById(id);
   if (!comment) {
     res.status(404).json({ message: 'Comment not found' });
     return;
@@ -74,7 +74,7 @@ const getPostByCommentId = (req: Request, res: Response): void => {
     return;
   }
 
-  const post = postsService.getById(postId);
+  const post = await postsService.getById(postId);
   if (!post) {
     res.status(404).json({ message: 'Post not found for this comment' });
     return;
@@ -83,7 +83,7 @@ const getPostByCommentId = (req: Request, res: Response): void => {
   res.json(post);
 };
 
-const create = (req: Request, res: Response): void => {
+const create = async (req: Request, res: Response): Promise<void> => {
   const userId = getBodyString(req, 'userId') ?? getQueryString(req, 'userId');
   const postId = getBodyString(req, 'postId') ?? getQueryString(req, 'postId');
 
@@ -92,29 +92,29 @@ const create = (req: Request, res: Response): void => {
     return;
   }
 
-  const user = usersService.getById(userId);
-  const post = postsService.getById(postId);
+  const user = await usersService.getById(userId);
+  const post = await postsService.getById(postId);
   if (!user || !post) {
     res.status(400).json({ message: 'userId or postId is invalid' });
     return;
   }
 
   const payload = req.body as Record<string, unknown>;
-  const createdComment = commentsService.create({ ...payload, userId, postId });
+  const createdComment = await commentsService.create({ ...payload, userId, postId });
   res.status(201).json(createdComment);
 };
 
-const update = (req: Request, res: Response): void => {
+const update = async (req: Request, res: Response): Promise<void> => {
   const payload = req.body as Record<string, unknown>;
   const payloadUserId = getBodyString(req, 'userId');
   const payloadPostId = getBodyString(req, 'postId');
 
-  if (payloadUserId && !usersService.getById(payloadUserId)) {
+  if (payloadUserId && !(await usersService.getById(payloadUserId))) {
     res.status(400).json({ message: 'userId is invalid' });
     return;
   }
 
-  if (payloadPostId && !postsService.getById(payloadPostId)) {
+  if (payloadPostId && !(await postsService.getById(payloadPostId))) {
     res.status(400).json({ message: 'postId is invalid' });
     return;
   }
@@ -125,7 +125,7 @@ const update = (req: Request, res: Response): void => {
     return;
   }
 
-  const updatedComment = commentsService.update(id, payload);
+  const updatedComment = await commentsService.update(id, payload);
   if (!updatedComment) {
     res.status(404).json({ message: 'Comment not found' });
     return;
@@ -134,14 +134,14 @@ const update = (req: Request, res: Response): void => {
   res.json(updatedComment);
 };
 
-const remove = (req: Request, res: Response): void => {
+const remove = async (req: Request, res: Response): Promise<void> => {
   const id = getParam(req, 'id');
   if (!id) {
     res.status(400).json({ message: 'Invalid comment id' });
     return;
   }
 
-  const deletedComment = commentsService.remove(id);
+  const deletedComment = await commentsService.remove(id);
   if (!deletedComment) {
     res.status(404).json({ message: 'Comment not found' });
     return;
