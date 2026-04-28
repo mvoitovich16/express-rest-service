@@ -1,33 +1,37 @@
-# Лабораторная 7. Logging & Error Handling
+# Лабораторная 8. Docker basics
 
-Это продолжение `lab6`: к уже существующему REST API на TypeScript добавлено логирование и обработка ошибок.
+Это продолжение `lab7`: к уже существующему REST API на TypeScript добавлена Docker-конфигурация для запуска приложения, PostgreSQL и pgAdmin.
 
 ## Что сделано
 
-- Создана отдельная папка `lab7` на основе прошлой лабораторной
-- Добавлен единый модуль логирования `src/common/logger.ts`
-- Все запросы логируются с `url`, query-параметрами, `body` и `status code`
-- Необработанные ошибки Express логируются и возвращают ответ `500 Internal Server Error`
-- Добавлены обработчики `uncaughtException` и `unhandledRejection`
-- Логи пишутся в файлы:
-  - `logs/app.log` - общие логи приложения
-  - `logs/error.log` - ошибки
-- Хранилище данных осталось in-memory
+- Создана отдельная папка `lab8` на основе прошлой лабораторной
+- Добавлен `.dockerignore` для исключения лишних файлов из Docker build context
+- Создан `Dockerfile` для Express-приложения на `node:18-alpine`
+- Создан `Dockerfile.postgres` для PostgreSQL на `postgres:16-alpine`
+- Создан `docker-compose.yml` для запуска:
+  - Express-приложения
+  - PostgreSQL
+  - pgAdmin
+- Для связи контейнеров настроена отдельная user-defined сеть `app-network`
+- Для автоматического перезапуска у всех сервисов указан `restart: always`
+- Логи приложения сохраняются в volume через монтирование `./logs:/usr/src/app/logs`
+- Данные PostgreSQL и pgAdmin сохраняются в named volumes:
+  - `postgres-data`
+  - `pgadmin-data`
+- Для разработки приложение в контейнере автоматически перезапускается при изменении файлов в `src`
 
 ## Как запустить
 
 ```cmd
-cd C:\Users\User\Desktop\nodeJS\lab7
-npm install
-npm run build
-npm start
+cd C:\Users\User\Desktop\nodeJS\lab8
+docker compose up --build
 ```
 
-Для разработки:
+После запуска будут доступны:
 
-```cmd
-npm run dev
-```
+- приложение: `http://localhost:4000`
+- pgAdmin: `http://localhost:5050`
+- PostgreSQL: порт `5432`
 
 ## Проверки для защиты
 
@@ -36,31 +40,36 @@ npm run lint
 npm run build
 ```
 
-## Как проверить логирование запросов
+Подробный сценарий защиты для показа преподавателю лежит в `DEFENSE_GUIDE.md`.
 
-После запуска сервера можно выполнить, например:
+## Как остановить контейнеры
 
 ```cmd
-curl http://localhost:4000/posts?userId=test
-curl -X POST http://localhost:4000/users ^
-  -H "Content-Type: application/json" ^
-  -d "{\"name\":\"Ivan\",\"email\":\"ivan@example.com\",\"password\":\"secret\",\"salt\":\"salt\"}"
+docker compose down
 ```
 
-После этого появятся записи в `logs/app.log`.
+Если нужно удалить контейнеры вместе с volume:
 
-## Как проверить обработку ошибок процесса
-
-Для проверки `uncaughtException`:
-
-```ts
-throw new Error('Oops!');
+```cmd
+docker compose down -v
 ```
 
-Для проверки `unhandledRejection`:
+## Какие файлы относятся к Docker
 
-```ts
-Promise.reject(new Error('Oops!'));
-```
+- `Dockerfile` - образ Express-приложения
+- `Dockerfile.postgres` - образ PostgreSQL
+- `docker-compose.yml` - запуск всех сервисов
+- `.dockerignore` - игнорируемые Docker файлы
 
-Эти строки нужно временно добавить в `src/server.ts` после `registerProcessErrorHandlers();`, запустить приложение и посмотреть записи в `logs/error.log`.
+## Переменные окружения
+
+Основные переменные лежат в `.env`:
+
+- `PORT=4000`
+- `POSTGRES_HOST=postgres`
+- `POSTGRES_PORT=5432`
+- `POSTGRES_DB=blog_db`
+- `POSTGRES_USER=postgres`
+- `POSTGRES_PASSWORD=postgres`
+- `PGADMIN_DEFAULT_EMAIL=admin@example.com`
+- `PGADMIN_DEFAULT_PASSWORD=admin`

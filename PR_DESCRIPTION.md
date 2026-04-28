@@ -1,19 +1,18 @@
 ## Summary
 
-- Продолжена предыдущая лабораторная в новой папке `lab7` на основе TypeScript-версии REST API.
-- Добавлен единый модуль логирования на `winston` и `morgan`.
-- Запросы логируются с `url`, query-параметрами, `body` и кодом ответа.
-- Добавлен Express middleware для логирования необработанных ошибок и возврата стандартного ответа `500 Internal Server Error`.
-- Добавлены обработчики и логирование ошибок для `uncaughtException` и `unhandledRejection`.
-- Логи разделены по файлам: `logs/app.log` и `logs/error.log`.
+- Продолжена предыдущая лабораторная в новой папке `lab8` на основе TypeScript-версии REST API.
+- Добавлены `.dockerignore`, `Dockerfile` для Express-приложения и `Dockerfile.postgres` для PostgreSQL.
+- Добавлен `docker-compose.yml` для запуска приложения, PostgreSQL и pgAdmin в отдельной user-defined сети.
+- Настроены `restart: always`, bind mount для `src`, хранение логов в `logs` и named volumes для PostgreSQL и pgAdmin.
+- Обновлены `README.md` и `DEFENSE_GUIDE.md` с инструкциями по запуску и защите лабораторной.
 
 ## Test plan
 
-- [ ] `npm install`
-- [ ] `npm run lint`
-- [ ] `npm run build`
-- [ ] `npm start`
-- [ ] Выполнить любой GET/POST-запрос и проверить появление записи в `logs/app.log`
-- [ ] Временно проверить `throw new Error('Oops!')` после `registerProcessErrorHandlers();`
-- [ ] Временно проверить `Promise.reject(new Error('Oops!'))` после `registerProcessErrorHandlers();`
-- [ ] Убедиться, что ошибки попадают в `logs/error.log`
+- [x] `npm install`
+- [x] `npx eslint --ext .ts src/`
+- [x] `npx tsc -p tsconfig.json`
+- [x] `docker compose up --build`
+- [x] Проверить доступность `http://localhost:4000`
+- [x] Проверить доступность `http://localhost:5050`
+- [x] Проверить наличие сети `lab8_app-network`
+- [x] Проверить наличие volume для PostgreSQL и pgAdmin
