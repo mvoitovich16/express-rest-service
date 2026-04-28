@@ -26,9 +26,28 @@ if (process.env['NODE_ENV'] !== 'production') {
   );
 }
 
+const SENSITIVE_FIELDS = new Set(['password', 'token']);
+
+const sanitizeForLogs = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeForLogs(item));
+  }
+
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).map(([key, currentValue]) => [
+      key,
+      SENSITIVE_FIELDS.has(key) ? '[redacted]' : sanitizeForLogs(currentValue),
+    ]);
+
+    return Object.fromEntries(entries);
+  }
+
+  return value;
+};
+
 const safeStringify = (value: unknown): string => {
   try {
-    return JSON.stringify(value ?? null);
+    return JSON.stringify(sanitizeForLogs(value ?? null));
   } catch {
     return '"[unserializable]"';
   }
@@ -63,8 +82,8 @@ const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   appLogger.error('Unhandled application error', {
     method: req.method,
     url: req.originalUrl,
-    query: req.query,
-    body: req.body,
+    query: sanitizeForLogs(req.query),
+    body: sanitizeForLogs(req.body),
     statusCode: 500,
     error: serializeError(error),
   });

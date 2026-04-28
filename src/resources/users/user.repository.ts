@@ -1,4 +1,5 @@
 import prisma from '../../common/prisma.js';
+import { hashPassword } from '../../common/auth.js';
 import type { UserEntity } from '../../types.js';
 
 import User from './user.model.js';
@@ -15,14 +16,15 @@ const getById = async (id: string): Promise<UserEntity | null> =>
 
 const create = async (payload: Record<string, unknown>): Promise<UserEntity> => {
   const newUser = new User(payload as Partial<UserEntity>);
+  const { hash, salt } = await hashPassword(newUser.password);
 
   return prisma.user.create({
     data: {
       id: newUser.id,
       email: newUser.email,
       name: newUser.name,
-      password: newUser.password,
-      salt: newUser.salt,
+      password: hash,
+      salt,
     },
   });
 };
@@ -36,15 +38,23 @@ const update = async (id: string, payload: Record<string, unknown>): Promise<Use
   const emailValue = payload['email'];
   const nameValue = payload['name'];
   const passwordValue = payload['password'];
-  const saltValue = payload['salt'];
+
+  let password = existingUser.password;
+  let salt = existingUser.salt;
+
+  if (typeof passwordValue === 'string') {
+    const passwordResult = await hashPassword(passwordValue);
+    password = passwordResult.hash;
+    salt = passwordResult.salt;
+  }
 
   return prisma.user.update({
     where: { id },
     data: {
       email: typeof emailValue === 'string' ? emailValue : existingUser.email,
       name: typeof nameValue === 'string' ? nameValue : existingUser.name,
-      password: typeof passwordValue === 'string' ? passwordValue : existingUser.password,
-      salt: typeof saltValue === 'string' ? saltValue : existingUser.salt,
+      password,
+      salt,
     },
   });
 };

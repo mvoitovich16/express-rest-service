@@ -3,6 +3,7 @@ import app from './app.js';
 import { PORT } from './common/config.js';
 import { appLogger, registerProcessErrorHandlers } from './common/logger.js';
 import { connectToDatabase, disconnectFromDatabase } from './common/prisma.js';
+import { ensureDefaultAdmin } from './resources/admins/admin.service.js';
 
 registerProcessErrorHandlers();
 
@@ -44,6 +45,7 @@ process.on('SIGTERM', () => {
 
 try {
   await connectToDatabase();
+  await ensureDefaultAdmin();
 
   app.listen(PORT, () => {
     appLogger.info(`App is running on http://localhost:${PORT}`);
